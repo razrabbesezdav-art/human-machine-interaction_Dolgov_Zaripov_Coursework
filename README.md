@@ -81,7 +81,7 @@ int main(int argc, char *argv[])
 
     return QGuiApplication::exec();
 }
-
+ 
 ```
 
 ![[Pasted image 20261126214349.png]]
