@@ -1,0 +1,18 @@
+{
+  "users": [
+    {
+      "id": "teacher_1",
+      "login": "teacher",
+      "password": "teacher123",
+      "role": "teacher",
+      "fullName": "Иванова И.И."
+    },
+    {
+      "id": "student_1",
+      "login": "student",
+      "password": "student123",
+      "role": "student",
+      "fullName": "Сидоров А.А."
+    }s
+  ]
+}
