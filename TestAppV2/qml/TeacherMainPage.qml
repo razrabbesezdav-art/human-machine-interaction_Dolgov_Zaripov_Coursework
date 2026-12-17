@@ -5,7 +5,6 @@ import QtQuick.Layouts
 Page {
     id: teacherPage
 
-    // Свойство для отслеживания активного раздела
     property string activeSection: "myTests"
 
     Rectangle {
@@ -26,7 +25,6 @@ Page {
                 anchors.margins: 20
                 spacing: 10
 
-                // Логотип/название
                 Label {
                     text: "Редактор тестов"
                     font.pixelSize: 18
@@ -44,18 +42,15 @@ Page {
                     Layout.topMargin: 10
                 }
 
-                // Кнопки меню
                 Button {
                     text: "📋 Мои тесты"
                     Layout.fillWidth: true
                     implicitHeight: 45
                     font.pixelSize: 14
-
                     background: Rectangle {
                         color: teacherPage.activeSection === "myTests" ? "#2563eb" : "transparent"
                         radius: 6
                     }
-
                     contentItem: Text {
                         text: parent.text
                         color: "white"
@@ -64,7 +59,6 @@ Page {
                         verticalAlignment: Text.AlignVCenter
                         leftPadding: 10
                     }
-
                     onClicked: {
                         teacherPage.activeSection = "myTests"
                         contentArea.source = Qt.resolvedUrl("MyTestsPage.qml")
@@ -76,12 +70,10 @@ Page {
                     Layout.fillWidth: true
                     implicitHeight: 45
                     font.pixelSize: 14
-
                     background: Rectangle {
                         color: teacherPage.activeSection === "createTest" ? "#2563eb" : "transparent"
                         radius: 6
                     }
-
                     contentItem: Text {
                         text: parent.text
                         color: "white"
@@ -90,7 +82,6 @@ Page {
                         verticalAlignment: Text.AlignVCenter
                         leftPadding: 10
                     }
-
                     onClicked: {
                         teacherPage.activeSection = "createTest"
                         contentArea.source = Qt.resolvedUrl("CreateTestPage.qml")
@@ -102,12 +93,10 @@ Page {
                     Layout.fillWidth: true
                     implicitHeight: 45
                     font.pixelSize: 14
-
                     background: Rectangle {
                         color: teacherPage.activeSection === "statistics" ? "#2563eb" : "transparent"
                         radius: 6
                     }
-
                     contentItem: Text {
                         text: parent.text
                         color: "white"
@@ -116,7 +105,6 @@ Page {
                         verticalAlignment: Text.AlignVCenter
                         leftPadding: 10
                     }
-
                     onClicked: {
                         teacherPage.activeSection = "statistics"
                         contentArea.source = Qt.resolvedUrl("StatisticsPage.qml")
@@ -127,18 +115,15 @@ Page {
                     Layout.fillHeight: true
                 }
 
-                // Кнопка выхода
                 Button {
                     text: "🚪 Выйти"
                     Layout.fillWidth: true
                     implicitHeight: 45
                     font.pixelSize: 14
-
                     background: Rectangle {
                         color: "#dc2626"
                         radius: 6
                     }
-
                     contentItem: Text {
                         text: parent.text
                         color: "white"
@@ -147,7 +132,6 @@ Page {
                         verticalAlignment: Text.AlignVCenter
                         leftPadding: 10
                     }
-
                     onClicked: {
                         userManager.logout()
                         stackView.pop()
@@ -189,16 +173,29 @@ Page {
             }
 
             Label {
-                text: userManager.currentUserName
+                id: userNameLabel
                 font.pixelSize: 14
                 color: "#6b7280"
                 anchors.right: parent.right
                 anchors.rightMargin: 30
                 anchors.verticalCenter: parent.verticalCenter
+
+                Connections {
+                    target: userManager
+                    function onCurrentUserNameChanged() {
+                        userNameLabel.text = userManager.currentUserName
+                    }
+                }
+
+                Component.onCompleted: {
+                    if (userManager) {
+                        text = userManager.currentUserName
+                    }
+                }
             }
         }
 
-        // Область контента (Loader для динамической загрузки экранов)
+        // Область контента
         Loader {
             id: contentArea
             anchors.left: sideMenu.right
@@ -206,8 +203,6 @@ Page {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.topMargin: 60
-
-            // По умолчанию загружаем "Мои тесты"
             source: Qt.resolvedUrl("MyTestsPage.qml")
         }
     }
