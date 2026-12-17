@@ -4,14 +4,13 @@ import QtQuick.Layouts
 
 Page {
     id: teacherPage
-
+    property var stack: null
     property string activeSection: "myTests"
 
     Rectangle {
         anchors.fill: parent
         color: "#f5f5f5"
 
-        // Боковая панель навигации
         Rectangle {
             id: sideMenu
             width: 220
@@ -34,13 +33,7 @@ Page {
                     Layout.topMargin: 20
                 }
 
-                Rectangle {
-                    width: parent.width
-                    height: 1
-                    color: "white"
-                    opacity: 0.3
-                    Layout.topMargin: 10
-                }
+                Rectangle { width: parent.width; height: 1; color: "white"; opacity: 0.3; Layout.topMargin: 10 }
 
                 Button {
                     text: "📋 Мои тесты"
@@ -52,16 +45,12 @@ Page {
                         radius: 6
                     }
                     contentItem: Text {
-                        text: parent.text
-                        color: "white"
-                        font.pixelSize: 14
-                        horizontalAlignment: Text.AlignLeft
-                        verticalAlignment: Text.AlignVCenter
-                        leftPadding: 10
+                        text: parent.text; color: "white"; font.pixelSize: 14
+                        horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter; leftPadding: 10
                     }
                     onClicked: {
                         teacherPage.activeSection = "myTests"
-                        contentArea.source = Qt.resolvedUrl("MyTestsPage.qml")
+                        contentArea.setSource(Qt.resolvedUrl("MyTestsPage.qml"), { stack: teacherPage.stack })
                     }
                 }
 
@@ -75,16 +64,12 @@ Page {
                         radius: 6
                     }
                     contentItem: Text {
-                        text: parent.text
-                        color: "white"
-                        font.pixelSize: 14
-                        horizontalAlignment: Text.AlignLeft
-                        verticalAlignment: Text.AlignVCenter
-                        leftPadding: 10
+                        text: parent.text; color: "white"; font.pixelSize: 14
+                        horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter; leftPadding: 10
                     }
                     onClicked: {
                         teacherPage.activeSection = "createTest"
-                        contentArea.source = Qt.resolvedUrl("CreateTestPage.qml")
+                        if (stack) stack.push(Qt.resolvedUrl("CreateTestPage.qml"), { stack: teacherPage.stack })
                     }
                 }
 
@@ -98,12 +83,8 @@ Page {
                         radius: 6
                     }
                     contentItem: Text {
-                        text: parent.text
-                        color: "white"
-                        font.pixelSize: 14
-                        horizontalAlignment: Text.AlignLeft
-                        verticalAlignment: Text.AlignVCenter
-                        leftPadding: 10
+                        text: parent.text; color: "white"; font.pixelSize: 14
+                        horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter; leftPadding: 10
                     }
                     onClicked: {
                         teacherPage.activeSection = "statistics"
@@ -111,49 +92,33 @@ Page {
                     }
                 }
 
-                Item {
-                    Layout.fillHeight: true
-                }
+                Item { Layout.fillHeight: true }
 
                 Button {
                     text: "🚪 Выйти"
                     Layout.fillWidth: true
                     implicitHeight: 45
                     font.pixelSize: 14
-                    background: Rectangle {
-                        color: "#dc2626"
-                        radius: 6
-                    }
+                    background: Rectangle { color: "#dc2626"; radius: 6 }
                     contentItem: Text {
-                        text: parent.text
-                        color: "white"
-                        font.pixelSize: 14
-                        horizontalAlignment: Text.AlignLeft
-                        verticalAlignment: Text.AlignVCenter
-                        leftPadding: 10
+                        text: parent.text; color: "white"; font.pixelSize: 14
+                        horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter; leftPadding: 10
                     }
                     onClicked: {
                         userManager.logout()
-                        stackView.pop()
+                        if (stack) stack.pop()
                     }
                 }
             }
         }
 
-        // Верхняя панель
         Rectangle {
             anchors.left: sideMenu.right
             anchors.right: parent.right
             anchors.top: parent.top
             height: 60
             color: "white"
-
-            Rectangle {
-                anchors.bottom: parent.bottom
-                width: parent.width
-                height: 1
-                color: "#e5e7eb"
-            }
+            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#e5e7eb" }
 
             Label {
                 text: {
@@ -164,38 +129,22 @@ Page {
                         default: return ""
                     }
                 }
-                font.pixelSize: 20
-                font.bold: true
-                color: "#1a3a8f"
-                anchors.left: parent.left
-                anchors.leftMargin: 30
-                anchors.verticalCenter: parent.verticalCenter
+                font.pixelSize: 20; font.bold: true; color: "#1a3a8f"
+                anchors.left: parent.left; anchors.leftMargin: 30; anchors.verticalCenter: parent.verticalCenter
             }
 
             Label {
                 id: userNameLabel
-                font.pixelSize: 14
-                color: "#6b7280"
-                anchors.right: parent.right
-                anchors.rightMargin: 30
-                anchors.verticalCenter: parent.verticalCenter
-
+                font.pixelSize: 14; color: "#6b7280"
+                anchors.right: parent.right; anchors.rightMargin: 30; anchors.verticalCenter: parent.verticalCenter
                 Connections {
                     target: userManager
-                    function onCurrentUserNameChanged() {
-                        userNameLabel.text = userManager.currentUserName
-                    }
+                    function onCurrentUserNameChanged() { userNameLabel.text = userManager.currentUserName }
                 }
-
-                Component.onCompleted: {
-                    if (userManager) {
-                        text = userManager.currentUserName
-                    }
-                }
+                Component.onCompleted: { if (userManager) text = userManager.currentUserName }
             }
         }
 
-        // Область контента
         Loader {
             id: contentArea
             anchors.left: sideMenu.right
@@ -204,6 +153,9 @@ Page {
             anchors.bottom: parent.bottom
             anchors.topMargin: 60
             source: Qt.resolvedUrl("MyTestsPage.qml")
+            onLoaded: {
+                if (item && stack) item.stack = stack
+            }
         }
     }
 }

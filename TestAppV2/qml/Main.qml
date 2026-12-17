@@ -16,12 +16,11 @@ ApplicationWindow {
 
     Connections {
         target: userManager
-
         function onAuthenticationSuccess(role) {
             if (role === "teacher") {
-                stackView.push(Qt.resolvedUrl("TeacherMainPage.qml"))
+                stackView.push(Qt.resolvedUrl("TeacherMainPage.qml"), { stack: stackView })
             } else if (role === "student") {
-                stackView.push(Qt.resolvedUrl("StudentMainPage.qml"))
+                stackView.push(Qt.resolvedUrl("StudentMainPage.qml"), { stack: stackView })
             }
         }
     }

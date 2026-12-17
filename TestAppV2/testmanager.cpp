@@ -145,9 +145,9 @@ QJsonArray TestManager::getFilteredTests(const QString &subject,
             continue;
         }
 
-        bool matchSubject = subject.isEmpty() || testObj["subject"].toString() == subject;
-        bool matchTopic = topic.isEmpty() || testObj["topic"].toString() == topic;
-        bool matchDifficulty = difficulty.isEmpty() || testObj["difficulty"].toString() == difficulty;
+        bool matchSubject = subject.isEmpty() || testObj["subject"].toString().trimmed() == subject.trimmed();
+        bool matchTopic = topic.isEmpty() || testObj["topic"].toString().trimmed() == topic.trimmed();
+        bool matchDifficulty = difficulty.isEmpty() || testObj["difficulty"].toString().trimmed() == difficulty.trimmed();
 
         if (matchSubject && matchTopic && matchDifficulty) {
             result.append(testObj);
@@ -164,7 +164,7 @@ QStringList TestManager::getUniqueSubjects() const
     QSet<QString> uniqueSet;
 
     for (int i = 0; i < tests.size(); ++i) {
-        QString subject = tests[i].toObject()["subject"].toString();
+        QString subject = tests[i].toObject()["subject"].toString().trimmed();
         if (!subject.isEmpty()) {
             uniqueSet.insert(subject);
         }
@@ -182,7 +182,7 @@ QStringList TestManager::getUniqueTopics() const
     QSet<QString> uniqueSet;
 
     for (int i = 0; i < tests.size(); ++i) {
-        QString topic = tests[i].toObject()["topic"].toString();
+        QString topic = tests[i].toObject()["topic"].toString().trimmed();
         if (!topic.isEmpty()) {
             uniqueSet.insert(topic);
         }
@@ -200,7 +200,7 @@ QStringList TestManager::getUniqueDifficulties() const
     QSet<QString> uniqueSet;
 
     for (int i = 0; i < tests.size(); ++i) {
-        QString difficulty = tests[i].toObject()["difficulty"].toString();
+        QString difficulty = tests[i].toObject()["difficulty"].toString().trimmed();
         if (!difficulty.isEmpty()) {
             uniqueSet.insert(difficulty);
         }
@@ -209,4 +209,35 @@ QStringList TestManager::getUniqueDifficulties() const
     difficulties = uniqueSet.values();
     difficulties.sort();
     return difficulties;
+}
+
+QJsonObject TestManager::loadTest(const QString &fileName) const
+{
+    return readTestFile(fileName);
+}
+
+bool TestManager::saveTestJson(const QString &jsonString, const QString &fileName)
+{
+    if (fileName.isEmpty()) {
+        emit errorOccurred("Не задано имя файла");
+        return false;
+    }
+
+    QJsonDocument doc = QJsonDocument::fromJson(jsonString.toUtf8());
+    if (doc.isNull()) {
+        emit errorOccurred("Невалидный JSON");
+        return false;
+    }
+
+    QString filePath = m_testsDir + "/" + fileName + ".json";
+    QFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly)) {
+        emit errorOccurred("Не удалось сохранить файл теста");
+        return false;
+    }
+    file.write(doc.toJson(QJsonDocument::Indented));
+    file.close();
+    emit testSaved(fileName);
+    qDebug() << "Тест сохранён:" << filePath;
+    return true;
 }

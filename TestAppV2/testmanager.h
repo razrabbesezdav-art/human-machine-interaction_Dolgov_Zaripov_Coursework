@@ -22,27 +22,27 @@ public:
     Q_INVOKABLE bool createTest(const QString &title, const QString &subject, const QString &topic);
     Q_INVOKABLE QStringList getTestList() const;
     Q_INVOKABLE bool deleteTest(const QString &fileName);
-
-    // Новый метод: получить отфильтрованный список тестов
     Q_INVOKABLE QJsonArray getFilteredTests(const QString &subject = "",
                                             const QString &topic = "",
                                             const QString &difficulty = "") const;
-
-    // Получить уникальные значения для фильтров
     Q_INVOKABLE QStringList getUniqueSubjects() const;
     Q_INVOKABLE QStringList getUniqueTopics() const;
     Q_INVOKABLE QStringList getUniqueDifficulties() const;
+    Q_INVOKABLE QJsonObject loadTest(const QString &fileName) const;
+
+    // Новый метод: принимает JSON-строку вместо QJsonObject
+    Q_INVOKABLE bool saveTestJson(const QString &jsonString, const QString &fileName);
 
 signals:
     void testCreated(const QString &title);
     void testDeleted(const QString &fileName);
+    void testSaved(const QString &fileName);
     void errorOccurred(const QString &message);
 
 private:
     void ensureTestsDirectory();
     QJsonObject readTestFile(const QString &fileName) const;
-
     QString m_testsDir;
 };
 
-#endif // TESTMANAGER_H
+#endif
