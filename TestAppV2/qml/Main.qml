@@ -19,9 +19,9 @@ ApplicationWindow {
 
         function onAuthenticationSuccess(role) {
             if (role === "teacher") {
-                stackView.push(Qt.resolvedUrl("TeacherMainPage.qml"), {}, StackView.Immediate)
+                stackView.push(Qt.resolvedUrl("TeacherMainPage.qml"))
             } else if (role === "student") {
-                stackView.push(Qt.resolvedUrl("StudentMainPage.qml"), {}, StackView.Immediate)
+                stackView.push(Qt.resolvedUrl("StudentMainPage.qml"))
             }
         }
     }

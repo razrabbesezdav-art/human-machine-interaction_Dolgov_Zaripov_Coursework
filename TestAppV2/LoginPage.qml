@@ -5,14 +5,12 @@ import QtQuick.Layouts
 Page {
     id: loginPage
 
-    // Состояние выбранной роли
     property string selectedRole: ""
 
     ColumnLayout {
         anchors.centerIn: parent
         spacing: 30
 
-        // Заголовок
         Label {
             text: "Войти как"
             font.pixelSize: 36
@@ -21,7 +19,6 @@ Page {
             Layout.alignment: Qt.AlignHCenter
         }
 
-        // Кнопки выбора роли
         RowLayout {
             spacing: 40
             Layout.alignment: Qt.AlignHCenter
@@ -81,7 +78,6 @@ Page {
             }
         }
 
-        // Поля ввода
         ColumnLayout {
             spacing: 15
             Layout.alignment: Qt.AlignHCenter
@@ -115,7 +111,6 @@ Page {
             }
         }
 
-        // Кнопка авторизации — по центру
         Button {
             id: authButton
             text: "Авторизация"
@@ -123,7 +118,7 @@ Page {
             implicitHeight: 50
             font.pixelSize: 18
             font.bold: true
-            Layout.alignment: Qt.AlignHCenter  // ← выравнивание по центру
+            Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 30
 
             background: Rectangle {
