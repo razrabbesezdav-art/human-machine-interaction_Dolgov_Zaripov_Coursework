@@ -181,7 +181,12 @@ Page {
                 createdAt:    (o["createdAt"] || "").trim()
             })
         }
+
+        // Принудительное обновление: сначала очищаем, потом заполняем
+        testsData = []
         testsData = arr
+
+        console.log("testsData обновлён, элементов:", testsData.length)
     }
 
     function getDifficultyLabel(d) {

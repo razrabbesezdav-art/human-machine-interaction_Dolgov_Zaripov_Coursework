@@ -145,9 +145,21 @@ QJsonArray TestManager::getFilteredTests(const QString &subject,
             continue;
         }
 
-        bool matchSubject = subject.isEmpty() || testObj["subject"].toString().trimmed() == subject.trimmed();
-        bool matchTopic = topic.isEmpty() || testObj["topic"].toString().trimmed() == topic.trimmed();
-        bool matchDifficulty = difficulty.isEmpty() || testObj["difficulty"].toString().trimmed() == difficulty.trimmed();
+        // Fallback на ключи с пробелами для старых файлов
+        QString subj = testObj["subject"].toString().trimmed();
+        if (subj.isEmpty()) subj = testObj["subject "].toString().trimmed();
+
+        QString top = testObj["topic"].toString().trimmed();
+        if (top.isEmpty()) top = testObj["topic "].toString().trimmed();
+
+        QString diff = testObj["difficulty"].toString().trimmed();
+
+        qDebug() << "Сравниваем:" << diff << "==" << difficulty.trimmed();
+        if (diff.isEmpty()) diff = testObj["difficulty "].toString().trimmed();
+
+        bool matchSubject = subject.isEmpty() || subj == subject.trimmed();
+        bool matchTopic = topic.isEmpty() || top == topic.trimmed();
+        bool matchDifficulty = difficulty.isEmpty() || diff == difficulty.trimmed();
 
         if (matchSubject && matchTopic && matchDifficulty) {
             result.append(testObj);
@@ -165,6 +177,7 @@ QStringList TestManager::getUniqueSubjects() const
 
     for (int i = 0; i < tests.size(); ++i) {
         QString subject = tests[i].toObject()["subject"].toString().trimmed();
+        if (subject.isEmpty()) subject = tests[i].toObject()["subject "].toString().trimmed();
         if (!subject.isEmpty()) {
             uniqueSet.insert(subject);
         }
@@ -183,6 +196,7 @@ QStringList TestManager::getUniqueTopics() const
 
     for (int i = 0; i < tests.size(); ++i) {
         QString topic = tests[i].toObject()["topic"].toString().trimmed();
+        if (topic.isEmpty()) topic = tests[i].toObject()["topic "].toString().trimmed();
         if (!topic.isEmpty()) {
             uniqueSet.insert(topic);
         }
@@ -201,6 +215,7 @@ QStringList TestManager::getUniqueDifficulties() const
 
     for (int i = 0; i < tests.size(); ++i) {
         QString difficulty = tests[i].toObject()["difficulty"].toString().trimmed();
+        if (difficulty.isEmpty()) difficulty = tests[i].toObject()["difficulty "].toString().trimmed();
         if (!difficulty.isEmpty()) {
             uniqueSet.insert(difficulty);
         }
