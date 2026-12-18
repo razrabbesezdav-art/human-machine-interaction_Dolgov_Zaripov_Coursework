@@ -1,50 +1,69 @@
 #include "testmanager.h"
-#include <QStandardPaths>
 #include <QDebug>
-#include <QDir>
-#include <QFile>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QJsonArray>
-#include <QDateTime>
-#include <QRegularExpression>
-#include <QSet>
 
-TestManager::TestManager(QObject *parent) : QObject(parent)
+TestManager::TestManager(QObject *parent)
+    : QObject(parent)
 {
     m_testsDir = QDir::currentPath() + "/tests";
     ensureTestsDirectory();
+    qDebug() << "Папка тестов:" << m_testsDir;
 }
 
 void TestManager::ensureTestsDirectory()
 {
     QDir dir(m_testsDir);
-    if (!dir.exists()) dir.mkpath(".");
+    if (!dir.exists()) {
+        if (dir.mkpath(".")) {
+            qDebug() << "Папка тестов создана успешно";
+        } else {
+            qWarning() << "Не удалось создать папку тестов:" << m_testsDir;
+        }
+    }
 }
 
-QJsonObject TestManager::readTestFile(const QString &fileName) const
+QStringList TestManager::testTitles() const
 {
-    QFile file(m_testsDir + "/" + fileName + ".json");
-    if (!file.exists() || !file.open(QIODevice::ReadOnly)) return QJsonObject();
-    QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-    file.close();
-    return doc.object();
+    QStringList titles;
+    QDir dir(m_testsDir);
+    if (!dir.exists()) return titles;
+
+    dir.setNameFilters(QStringList() << "*.json");
+    const QFileInfoList files = dir.entryInfoList(QDir::Files);
+    for (const QFileInfo &fi : files) {
+        QFile f(fi.absoluteFilePath());
+        if (!f.open(QIODevice::ReadOnly)) continue;
+        QJsonObject obj = QJsonDocument::fromJson(f.readAll()).object();
+        f.close();
+        if (!obj.isEmpty()) {
+            titles.append(obj["title"].toString());
+        }
+    }
+    return titles;
 }
 
 bool TestManager::createTest(const QString &title, const QString &subject, const QString &topic)
 {
-    if (title.isEmpty()) { emit errorOccurred("Название теста не может быть пустым"); return false; }
+    if (title.trimmed().isEmpty()) {
+        emit errorOccurred("Название теста не может быть пустым");
+        return false;
+    }
+
     QString fileName = title;
-    fileName.replace(" ", "_").replace(QRegularExpression("[^a-zA-Zа-яА-Я0-9_]"), "");
+    fileName.replace(QRegularExpression("[^a-zA-Zа-яА-Я0-9_]"), "_");
     fileName += ".json";
+
     QString filePath = m_testsDir + "/" + fileName;
-    if (QFile::exists(filePath)) { emit errorOccurred("Тест с таким названием уже существует"); return false; }
+
+    if (QFile::exists(filePath)) {
+        emit errorOccurred("Тест с таким названием уже существует");
+        return false;
+    }
 
     QJsonObject testObj;
     testObj["id"] = QDateTime::currentMSecsSinceEpoch();
     testObj["title"] = title;
-    testObj["subject"] = subject;
-    testObj["topic"] = topic;
+    testObj["subject"] = subject.isEmpty() ? "Не указан" : subject;
+    testObj["topic"] = topic.isEmpty() ? "Не указана" : topic;
     testObj["timeLimit"] = 30;
     testObj["passingScore"] = 70;
     testObj["difficulty"] = "medium";
@@ -52,89 +71,273 @@ bool TestManager::createTest(const QString &title, const QString &subject, const
     testObj["createdAt"] = QDateTime::currentDateTime().toString(Qt::ISODate);
 
     QFile file(filePath);
-    if (!file.open(QIODevice::WriteOnly)) { emit errorOccurred("Не удалось создать файл теста"); return false; }
+    if (!file.open(QIODevice::WriteOnly)) {
+        emit errorOccurred("Не удалось создать файл теста");
+        return false;
+    }
     file.write(QJsonDocument(testObj).toJson(QJsonDocument::Indented));
     file.close();
+
     emit testCreated(title);
+    emit testsChanged();
+    qDebug() << "Тест создан:" << filePath;
     return true;
 }
 
-QStringList TestManager::getTestList() const
+bool TestManager::saveFullTest(const QString &title,
+                               const QString &subject,
+                               const QString &topic,
+                               int timeLimit,
+                               int passingScore,
+                               const QJsonArray &questions)
 {
-    QStringList testList;
-    QDir dir(m_testsDir);
-    if (!dir.exists()) return testList;
-    dir.setNameFilters(QStringList() << "*.json");
-    const QFileInfoList fileList = dir.entryInfoList(QDir::Files);
-    for (const QFileInfo &fi : fileList) testList.append(fi.baseName());
-    return testList;
+    if (title.trimmed().isEmpty()) {
+        emit errorOccurred("Название теста не может быть пустым");
+        return false;
+    }
+
+    QString fileName = title;
+    fileName.replace(QRegularExpression("[^a-zA-Zа-яА-Я0-9_]"), "_");
+    fileName += ".json";
+    QString filePath = m_testsDir + "/" + fileName;
+
+    QJsonObject testObj;
+
+    // Если файл уже есть — сохраняем id и createdAt
+    QFile existing(filePath);
+    if (existing.open(QIODevice::ReadOnly)) {
+        QJsonObject old = QJsonDocument::fromJson(existing.readAll()).object();
+        existing.close();
+        testObj["id"] = old["id"];
+        testObj["createdAt"] = old["createdAt"];
+    } else {
+        testObj["id"] = QDateTime::currentMSecsSinceEpoch();
+        testObj["createdAt"] = QDateTime::currentDateTime().toString(Qt::ISODate);
+    }
+
+    testObj["title"] = title;
+    testObj["subject"] = subject.isEmpty() ? "Не указан" : subject;
+    testObj["topic"] = topic.isEmpty() ? "Не указана" : topic;
+    testObj["timeLimit"] = timeLimit;
+    testObj["passingScore"] = passingScore;
+    testObj["difficulty"] = "medium";
+    testObj["questions"] = questions;
+
+    QFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly)) {
+        emit errorOccurred("Не удалось сохранить тест");
+        return false;
+    }
+    file.write(QJsonDocument(testObj).toJson(QJsonDocument::Indented));
+    file.close();
+
+    emit testSaved(title);
+    emit testsChanged();
+    return true;
 }
 
-bool TestManager::deleteTest(const QString &fileName)
+QJsonObject TestManager::getTest(const QString &title) const
 {
-    QFile file(m_testsDir + "/" + fileName + ".json");
-    if (!file.exists()) { emit errorOccurred("Файл теста не найден"); return false; }
-    if (file.remove()) { emit testDeleted(fileName); return true; }
-    emit errorOccurred("Не удалось удалить файл теста");
+    QDir dir(m_testsDir);
+    dir.setNameFilters(QStringList() << "*.json");
+    const QFileInfoList files = dir.entryInfoList(QDir::Files);
+
+    for (const QFileInfo &fi : files) {
+        QFile f(fi.absoluteFilePath());
+        if (!f.open(QIODevice::ReadOnly)) continue;
+        QJsonObject obj = QJsonDocument::fromJson(f.readAll()).object();
+        f.close();
+        if (obj["title"].toString() == title) {
+            return obj;
+        }
+    }
+    return QJsonObject();
+}
+
+bool TestManager::deleteTest(const QString &title)
+{
+    QDir dir(m_testsDir);
+    dir.setNameFilters(QStringList() << "*.json");
+    const QFileInfoList files = dir.entryInfoList(QDir::Files);
+
+    for (const QFileInfo &fi : files) {
+        QFile f(fi.absoluteFilePath());
+        if (!f.open(QIODevice::ReadOnly)) continue;
+        QJsonObject obj = QJsonDocument::fromJson(f.readAll()).object();
+        f.close();
+        if (obj["title"].toString() == title) {
+            if (QFile::remove(fi.absoluteFilePath())) {
+                emit testDeleted(title);
+                emit testsChanged();
+                return true;
+            }
+        }
+    }
+    emit errorOccurred("Тест не найден");
     return false;
 }
 
-QJsonArray TestManager::getFilteredTests(const QString &subject, const QString &topic, const QString &difficulty) const
+bool TestManager::exportTest(const QString &testTitle, const QString &filePath)
+{
+    QJsonObject test = getTest(testTitle);
+    if (test.isEmpty()) {
+        emit errorOccurred("Тест \"" + testTitle + "\" не найден");
+        return false;
+    }
+
+    QFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly)) {
+        emit errorOccurred("Не удалось записать файл: " + filePath);
+        return false;
+    }
+
+    file.write(QJsonDocument(test).toJson(QJsonDocument::Indented));
+    file.close();
+
+    qDebug() << "Тест экспортирован:" << filePath;
+    return true;
+}
+
+bool TestManager::importTest(const QString &filePath)
+{
+    QFile file(filePath);
+    if (!file.exists()) {
+        emit errorOccurred("Файл не найден: " + filePath);
+        return false;
+    }
+
+    if (!file.open(QIODevice::ReadOnly)) {
+        emit errorOccurred("Не удалось открыть файл: " + filePath);
+        return false;
+    }
+
+    QByteArray data = file.readAll();
+    file.close();
+
+    QJsonDocument doc = QJsonDocument::fromJson(data);
+    if (doc.isNull() || !doc.isObject()) {
+        emit errorOccurred("Некорректный формат JSON в файле");
+        return false;
+    }
+
+    QJsonObject testObj = doc.object();
+
+    if (!testObj.contains("title") || testObj["title"].toString().trimmed().isEmpty()) {
+        emit errorOccurred("В файле отсутствует название теста (поле 'title')");
+        return false;
+    }
+
+    QString title = testObj["title"].toString().trimmed();
+
+    // Проверяем, не существует ли уже тест с таким названием
+    QDir dir(m_testsDir);
+    dir.setNameFilters(QStringList() << "*.json");
+    const QFileInfoList files = dir.entryInfoList(QDir::Files);
+    for (const QFileInfo &fi : files) {
+        QFile f(fi.absoluteFilePath());
+        if (!f.open(QIODevice::ReadOnly)) continue;
+        QJsonObject existing = QJsonDocument::fromJson(f.readAll()).object();
+        f.close();
+        if (existing["title"].toString() == title) {
+            emit errorOccurred("Тест с названием \"" + title + "\" уже существует");
+            return false;
+        }
+    }
+
+    // Формируем имя файла
+    QString fileName = title;
+    fileName.replace(QRegularExpression("[^a-zA-Zа-яА-Я0-9_]"), "_");
+    fileName += ".json";
+
+    QString destPath = m_testsDir + "/" + fileName;
+
+    QFile destFile(destPath);
+    if (!destFile.open(QIODevice::WriteOnly)) {
+        emit errorOccurred("Не удалось создать файл теста");
+        return false;
+    }
+
+    testObj["createdAt"] = QDateTime::currentDateTime().toString(Qt::ISODate);
+    testObj["id"] = QDateTime::currentMSecsSinceEpoch();
+
+    destFile.write(QJsonDocument(testObj).toJson(QJsonDocument::Indented));
+    destFile.close();
+
+    emit testCreated(title);
+    emit testsChanged();
+    qDebug() << "Тест импортирован:" << destPath;
+    return true;
+}
+
+QJsonArray TestManager::getFilteredTests(const QString &subject,
+                                         const QString &topic,
+                                         const QString &difficulty) const
 {
     QJsonArray result;
     QDir dir(m_testsDir);
-    if (!dir.exists()) return result;
     dir.setNameFilters(QStringList() << "*.json");
-    const QFileInfoList fileList = dir.entryInfoList(QDir::Files);
-    for (const QFileInfo &fi : fileList) {
-        QJsonObject o = readTestFile(fi.baseName());
-        if (o.isEmpty()) continue;
-        QString subj = o["subject"].toString().trimmed();
-        QString top = o["topic"].toString().trimmed();
-        QString diff = o["difficulty"].toString().trimmed();
-        bool ms = subject.isEmpty() || subj == subject.trimmed();
-        bool mt = topic.isEmpty() || top == topic.trimmed();
-        bool md = difficulty.isEmpty() || diff == difficulty.trimmed();
-        if (ms && mt && md) result.append(o);
+    const QFileInfoList files = dir.entryInfoList(QDir::Files);
+
+    for (const QFileInfo &fi : files) {
+        QFile f(fi.absoluteFilePath());
+        if (!f.open(QIODevice::ReadOnly)) continue;
+        QJsonObject obj = QJsonDocument::fromJson(f.readAll()).object();
+        f.close();
+
+        if (obj.isEmpty()) continue;
+
+        bool matchSubject = subject.isEmpty() || obj["subject"].toString() == subject;
+        bool matchTopic = topic.isEmpty() || obj["topic"].toString() == topic;
+        bool matchDifficulty = difficulty.isEmpty() || obj["difficulty"].toString() == difficulty;
+
+        if (matchSubject && matchTopic && matchDifficulty) {
+            result.append(obj);
+        }
     }
+
     return result;
 }
 
 QStringList TestManager::getUniqueSubjects() const
 {
-    QSet<QString> s;
-    const QJsonArray tests = getFilteredTests();
-    for (int i = 0; i < tests.size(); ++i) { const QString v = tests[i].toObject()["subject"].toString().trimmed(); if (!v.isEmpty()) s.insert(v); }
-    QStringList l = s.values(); l.sort(); return l;
+    QStringList subjects;
+    QDir dir(m_testsDir);
+    dir.setNameFilters(QStringList() << "*.json");
+    const QFileInfoList files = dir.entryInfoList(QDir::Files);
+
+    for (const QFileInfo &fi : files) {
+        QFile f(fi.absoluteFilePath());
+        if (!f.open(QIODevice::ReadOnly)) continue;
+        QJsonObject obj = QJsonDocument::fromJson(f.readAll()).object();
+        f.close();
+
+        QString subject = obj["subject"].toString().trimmed();
+        if (!subject.isEmpty() && !subjects.contains(subject)) {
+            subjects.append(subject);
+        }
+    }
+
+    return subjects;
 }
 
 QStringList TestManager::getUniqueTopics() const
 {
-    QSet<QString> s;
-    const QJsonArray tests = getFilteredTests();
-    for (int i = 0; i < tests.size(); ++i) { const QString v = tests[i].toObject()["topic"].toString().trimmed(); if (!v.isEmpty()) s.insert(v); }
-    QStringList l = s.values(); l.sort(); return l;
-}
+    QStringList topics;
+    QDir dir(m_testsDir);
+    dir.setNameFilters(QStringList() << "*.json");
+    const QFileInfoList files = dir.entryInfoList(QDir::Files);
 
-QStringList TestManager::getUniqueDifficulties() const
-{
-    QSet<QString> s;
-    const QJsonArray tests = getFilteredTests();
-    for (int i = 0; i < tests.size(); ++i) { const QString v = tests[i].toObject()["difficulty"].toString().trimmed(); if (!v.isEmpty()) s.insert(v); }
-    QStringList l = s.values(); l.sort(); return l;
-}
+    for (const QFileInfo &fi : files) {
+        QFile f(fi.absoluteFilePath());
+        if (!f.open(QIODevice::ReadOnly)) continue;
+        QJsonObject obj = QJsonDocument::fromJson(f.readAll()).object();
+        f.close();
 
-QJsonObject TestManager::loadTest(const QString &fileName) const { return readTestFile(fileName); }
+        QString topic = obj["topic"].toString().trimmed();
+        if (!topic.isEmpty() && !topics.contains(topic)) {
+            topics.append(topic);
+        }
+    }
 
-bool TestManager::saveTestJson(const QString &jsonString, const QString &fileName)
-{
-    if (fileName.isEmpty()) { emit errorOccurred("Не задано имя файла"); return false; }
-    QJsonDocument doc = QJsonDocument::fromJson(jsonString.toUtf8());
-    if (doc.isNull()) { emit errorOccurred("Невалидный JSON"); return false; }
-    QFile file(m_testsDir + "/" + fileName + ".json");
-    if (!file.open(QIODevice::WriteOnly)) { emit errorOccurred("Не удалось сохранить файл теста"); return false; }
-    file.write(doc.toJson(QJsonDocument::Indented));
-    file.close();
-    emit testSaved(fileName);
-    return true;
+    return topics;
 }
