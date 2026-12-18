@@ -55,6 +55,7 @@ signals:
 
 private:
     void ensureTestsDirectory();
+    QString fileNameForTitle(const QString &title) const;
     QString m_testsDir;
 };
 
