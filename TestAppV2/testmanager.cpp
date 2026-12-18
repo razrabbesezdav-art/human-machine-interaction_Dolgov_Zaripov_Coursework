@@ -89,6 +89,7 @@ bool TestManager::saveFullTest(const QString &title,
                                const QString &topic,
                                int timeLimit,
                                int passingScore,
+                               const QString &difficulty,
                                const QJsonArray &questions)
 {
     if (title.trimmed().isEmpty()) {
@@ -103,7 +104,6 @@ bool TestManager::saveFullTest(const QString &title,
 
     QJsonObject testObj;
 
-    // Если файл уже есть — сохраняем id и createdAt
     QFile existing(filePath);
     if (existing.open(QIODevice::ReadOnly)) {
         QJsonObject old = QJsonDocument::fromJson(existing.readAll()).object();
@@ -120,7 +120,7 @@ bool TestManager::saveFullTest(const QString &title,
     testObj["topic"] = topic.isEmpty() ? "Не указана" : topic;
     testObj["timeLimit"] = timeLimit;
     testObj["passingScore"] = passingScore;
-    testObj["difficulty"] = "medium";
+    testObj["difficulty"] = difficulty.isEmpty() ? "medium" : difficulty;
     testObj["questions"] = questions;
 
     QFile file(filePath);
@@ -229,7 +229,6 @@ bool TestManager::importTest(const QString &filePath)
 
     QString title = testObj["title"].toString().trimmed();
 
-    // Проверяем, не существует ли уже тест с таким названием
     QDir dir(m_testsDir);
     dir.setNameFilters(QStringList() << "*.json");
     const QFileInfoList files = dir.entryInfoList(QDir::Files);
@@ -244,7 +243,6 @@ bool TestManager::importTest(const QString &filePath)
         }
     }
 
-    // Формируем имя файла
     QString fileName = title;
     fileName.replace(QRegularExpression("[^a-zA-Zа-яА-Я0-9_]"), "_");
     fileName += ".json";
@@ -278,6 +276,10 @@ QJsonArray TestManager::getFilteredTests(const QString &subject,
     dir.setNameFilters(QStringList() << "*.json");
     const QFileInfoList files = dir.entryInfoList(QDir::Files);
 
+    const QString sFilter = subject.trimmed().toLower();
+    const QString tFilter = topic.trimmed().toLower();
+    const QString dFilter = difficulty.trimmed().toLower();
+
     for (const QFileInfo &fi : files) {
         QFile f(fi.absoluteFilePath());
         if (!f.open(QIODevice::ReadOnly)) continue;
@@ -286,9 +288,12 @@ QJsonArray TestManager::getFilteredTests(const QString &subject,
 
         if (obj.isEmpty()) continue;
 
-        bool matchSubject = subject.isEmpty() || obj["subject"].toString() == subject;
-        bool matchTopic = topic.isEmpty() || obj["topic"].toString() == topic;
-        bool matchDifficulty = difficulty.isEmpty() || obj["difficulty"].toString() == difficulty;
+        bool matchSubject = sFilter.isEmpty()
+                            || obj["subject"].toString().trimmed().toLower() == sFilter;
+        bool matchTopic = tFilter.isEmpty()
+                          || obj["topic"].toString().trimmed().toLower() == tFilter;
+        bool matchDifficulty = dFilter.isEmpty()
+                               || obj["difficulty"].toString().trimmed().toLower() == dFilter;
 
         if (matchSubject && matchTopic && matchDifficulty) {
             result.append(obj);

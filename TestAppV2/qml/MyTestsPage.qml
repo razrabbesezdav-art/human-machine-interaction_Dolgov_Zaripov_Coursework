@@ -43,9 +43,47 @@ Page {
                 RowLayout {
                     anchors.fill: parent
                     spacing: 15
-                    ComboBox { id: subjectFilter; model: ["Все предметы"].concat(testManager.getUniqueSubjects()); currentIndex: 0; Layout.fillWidth: true }
-                    ComboBox { id: topicFilter; model: ["Все темы"].concat(testManager.getUniqueTopics()); currentIndex: 0; Layout.fillWidth: true }
-                    ComboBox { id: difficultyFilter; model: ["Все уровни", "easy", "medium", "hard"]; currentIndex: 0; Layout.fillWidth: true }
+
+                    ComboBox {
+                        id: subjectFilter
+                        Layout.fillWidth: true
+                        currentIndex: 0
+                        textRole: "label"
+                        valueRole: "value"
+                        model: [{ label: "Все предметы", value: "" }].concat(
+                            testManager.getUniqueSubjects().map(function(s) {
+                                return { label: s, value: s }
+                            })
+                        )
+                    }
+
+                    ComboBox {
+                        id: topicFilter
+                        Layout.fillWidth: true
+                        currentIndex: 0
+                        textRole: "label"
+                        valueRole: "value"
+                        model: [{ label: "Все темы", value: "" }].concat(
+                            testManager.getUniqueTopics().map(function(t) {
+                                return { label: t, value: t }
+                            })
+                        )
+                    }
+
+                    ComboBox {
+                        id: difficultyFilter
+                        Layout.fillWidth: true
+                        currentIndex: 0
+                        textRole: "label"
+                        valueRole: "value"
+                        model: [
+                            { label: "Все уровни", value: "" },
+                            { label: "Лёгкий",     value: "easy" },
+                            { label: "Средний",    value: "medium" },
+                            { label: "Сложный",    value: "hard" }
+                        ]
+                    }
+
                     Button {
                         text: "Сбросить"
                         onClicked: {
@@ -157,8 +195,6 @@ Page {
         }
     }
 
-    // ===== ДИАЛОГ ЭКСПОРТА (Qt.labs.platform) =====
-    // ===== ДИАЛОГ ЭКСПОРТА =====
     Platform.FileDialog {
         id: exportDialog
         title: "Экспорт теста \"" + myTestsPage.pendingExportTitle + "\""
@@ -169,7 +205,6 @@ Page {
 
         onAccepted: {
             var urlStr = exportDialog.file.toString()
-            console.log("Raw URL:", urlStr)
             var filePath = urlStr
             if (filePath.startsWith("file:///")) {
                 filePath = filePath.substring(8)
@@ -177,7 +212,6 @@ Page {
                 filePath = filePath.substring(7)
             }
             filePath = decodeURIComponent(filePath)
-            console.log("Decoded path:", filePath)
             if (testManager.exportTest(myTestsPage.pendingExportTitle, filePath)) {
                 successMessage.text = "Тест \"" + myTestsPage.pendingExportTitle + "\" успешно экспортирован!"
                 successMessage.visible = true
@@ -186,7 +220,6 @@ Page {
         }
     }
 
-    // ===== ДИАЛОГ ИМПОРТА =====
     Platform.FileDialog {
         id: importDialog
         title: "Импорт теста из файла"
@@ -196,7 +229,6 @@ Page {
 
         onAccepted: {
             var urlStr = importDialog.file.toString()
-            console.log("Raw URL:", urlStr)
             var filePath = urlStr
             if (filePath.startsWith("file:///")) {
                 filePath = filePath.substring(8)
@@ -204,8 +236,8 @@ Page {
                 filePath = filePath.substring(7)
             }
             filePath = decodeURIComponent(filePath)
-            console.log("Decoded path:", filePath)
             if (testManager.importTest(filePath)) {
+                refreshFilters()
                 loadTests()
                 successMessage.text = "Тест успешно импортирован!"
                 successMessage.visible = true
@@ -213,7 +245,7 @@ Page {
             }
         }
     }
-    // ===== Всплывающее сообщение =====
+
     Rectangle {
         id: successMessage
         property alias text: successLabel.text
@@ -229,7 +261,6 @@ Page {
         Timer { id: fadeTimer; interval: 2500; onTriggered: successMessage.visible = false }
     }
 
-    // ===== Диалог удаления =====
     Dialog {
         id: deleteConfirmDialog
         title: "Подтверждение удаления"
@@ -250,7 +281,10 @@ Page {
                     contentItem: Text { text: parent.text; color: "white"; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                     onClicked: {
                         if (deleteConfirmDialog.testData) {
-                            if (testManager.deleteTest(deleteConfirmDialog.testData.title)) loadTests()
+                            if (testManager.deleteTest(deleteConfirmDialog.testData.title)) {
+                                refreshFilters()
+                                loadTests()
+                            }
                         }
                         deleteConfirmDialog.close()
                     }
@@ -259,7 +293,6 @@ Page {
         }
     }
 
-    // ===== Диалог ошибки =====
     Dialog {
         id: errorDialog
         property string errorText: ""
@@ -270,7 +303,6 @@ Page {
         Label { text: errorDialog.errorText; font.pixelSize: 14; wrapMode: Text.WordWrap; width: parent.width - 40 }
     }
 
-    // ===== Логика =====
     Component.onCompleted: loadTests()
 
     Connections { target: subjectFilter; function onCurrentIndexChanged() { loadTests() } }
@@ -279,15 +311,65 @@ Page {
     Connections {
         target: testManager
         function onErrorOccurred(message) { errorDialog.errorText = message; errorDialog.open() }
-        function onTestCreated() { loadTests() }
-        function onTestDeleted() { loadTests() }
-        function onTestSaved() { loadTests() }
+        function onTestCreated() { refreshFilters(); loadTests() }
+        function onTestDeleted() { refreshFilters(); loadTests() }
+        function onTestSaved() { refreshFilters(); loadTests() }
+    }
+
+    function currentSubject() {
+        var idx = subjectFilter.currentIndex
+        if (idx <= 0) return ""
+        var m = subjectFilter.model
+        if (idx < m.length && m[idx] && m[idx].value !== undefined)
+            return m[idx].value
+        return ""
+    }
+
+    function currentTopic() {
+        var idx = topicFilter.currentIndex
+        if (idx <= 0) return ""
+        var m = topicFilter.model
+        if (idx < m.length && m[idx] && m[idx].value !== undefined)
+            return m[idx].value
+        return ""
+    }
+
+    function currentDifficulty() {
+        var idx = difficultyFilter.currentIndex
+        if (idx <= 0) return ""
+        var m = difficultyFilter.model
+        if (idx < m.length && m[idx] && m[idx].value !== undefined)
+            return m[idx].value
+        return ""
+    }
+
+    function refreshFilters() {
+        var curSubj = currentSubject()
+        var curTopic = currentTopic()
+
+        subjectFilter.model = [{ label: "Все предметы", value: "" }].concat(
+            testManager.getUniqueSubjects().map(function(s) { return { label: s, value: s } })
+        )
+        topicFilter.model = [{ label: "Все темы", value: "" }].concat(
+            testManager.getUniqueTopics().map(function(t) { return { label: t, value: t } })
+        )
+
+        var subjIdx = 0
+        for (var i = 1; i < subjectFilter.model.length; i++)
+            if (subjectFilter.model[i].value === curSubj) { subjIdx = i; break }
+        subjectFilter.currentIndex = subjIdx
+
+        var topicIdx = 0
+        for (var j = 1; j < topicFilter.model.length; j++)
+            if (topicFilter.model[j].value === curTopic) { topicIdx = j; break }
+        topicFilter.currentIndex = topicIdx
     }
 
     function loadTests() {
-        var subject = subjectFilter.currentIndex > 0 ? subjectFilter.currentText : ""
-        var topic = topicFilter.currentIndex > 0 ? topicFilter.currentText : ""
-        var difficulty = difficultyFilter.currentIndex > 0 ? difficultyFilter.currentText : ""
+        var subject = currentSubject()
+        var topic   = currentTopic()
+        var difficulty = currentDifficulty()
+
         var raw = testManager.getFilteredTests(subject, topic, difficulty)
         var arr = []
         for (var i = 0; i < raw.length; i++) {

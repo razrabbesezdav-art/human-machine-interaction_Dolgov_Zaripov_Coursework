@@ -6,8 +6,8 @@ Page {
     id: createTestPage
 
     property var stack: null
-    property string testFileName: ""
-    property bool isEditing: testFileName !== ""
+    property string testTitle: ""          // название редактируемого теста (пусто = новый)
+    property bool isEditing: testTitle !== ""
 
     property var questionsData: []
     property var originalMeta: ({})
@@ -49,9 +49,15 @@ Page {
                     Label { text: "Сложность:" }
                     ComboBox {
                         id: difficultyCombo
-                        model: ["easy", "medium", "hard"]
-                        currentIndex: 1
                         Layout.fillWidth: true
+                        textRole: "label"
+                        valueRole: "value"
+                        model: [
+                            { label: "Лёгкий",  value: "easy" },
+                            { label: "Средний", value: "medium" },
+                            { label: "Сложный", value: "hard" }
+                        ]
+                        currentIndex: 1
                     }
                 }
             }
@@ -138,10 +144,6 @@ Page {
         }
     }
 
-    function makeFileName(title) {
-        return title.replace(/ /g, "_").replace(/[^a-zA-Zа-яА-Я0-9_]/g, "")
-    }
-
     function jsonToQuestion(q) {
         var opts = []
         if (q["options"]) {
@@ -161,7 +163,7 @@ Page {
 
     Component.onCompleted: {
         if (!isEditing) return
-        var t = testManager.loadTest(testFileName)
+        var t = testManager.getTest(testTitle)
         if (!t || !t["title"]) {
             errorDialog.text = "Не удалось загрузить тест"
             errorDialog.open()
@@ -174,9 +176,12 @@ Page {
         timeLimitSpin.value    = t["timeLimit"] || 30
         passingScoreSpin.value = t["passingScore"] || 70
 
-        // Используем find() вместо indexOf() для Qt 6
-        var diff = t["difficulty"] || "medium"
-        difficultyCombo.currentIndex = Math.max(0, difficultyCombo.find(diff.trim()))
+        var diff = (t["difficulty"] || "medium").trim()
+        var idx = 1
+        for (var d = 0; d < difficultyCombo.model.length; d++) {
+            if (difficultyCombo.model[d].value === diff) { idx = d; break }
+        }
+        difficultyCombo.currentIndex = idx
 
         var arr = []
         var questions = t["questions"]
@@ -213,30 +218,44 @@ Page {
             return
         }
 
-        var fn = isEditing ? testFileName : makeFileName(title)
-        if (!isEditing && testManager.getTestList().indexOf(fn) >= 0) {
-            errorDialog.text = "Тест с таким названием уже существует"
-            errorDialog.open()
-            return
+        // Проверка уникальности названия для нового теста
+        if (!isEditing) {
+            var existing = testManager.getTest(title)
+            if (existing && Object.keys(existing).length > 0) {
+                errorDialog.text = "Тест с таким названием уже существует"
+                errorDialog.open()
+                return
+            }
         }
 
-        var now = new Date().toISOString()
-        var testObj = {
-            title: title,
-            subject: subjectField.text.trim(),
-            topic: topicField.text.trim(),
-            timeLimit: timeLimitSpin.value,
-            passingScore: passingScoreSpin.value,
-            difficulty: difficultyCombo.currentText,
-            questions: questionsData,
-            id: originalMeta.id || Date.now(),
-            createdAt: originalMeta.createdAt || now
+        // Формируем QJsonArray-совместимый массив вопросов
+        var questions = []
+        for (var i = 0; i < questionsData.length; i++) {
+            var q = questionsData[i]
+            questions.push({
+                text: q.text,
+                type: q.type,
+                options: q.options,
+                correctAnswer: q.correctAnswer,
+                points: q.points
+            })
         }
 
-        // Сериализуем в JSON-строку для корректной передачи в C++
-        var jsonString = JSON.stringify(testObj)
+        var difficulty = difficultyCombo.currentIndex >= 0
+            ? difficultyCombo.model[difficultyCombo.currentIndex].value
+            : "medium"
 
-        if (testManager.saveTestJson(jsonString, fn)) {
+        var ok = testManager.saveFullTest(
+            title,
+            subjectField.text.trim(),
+            topicField.text.trim(),
+            timeLimitSpin.value,
+            passingScoreSpin.value,
+            difficulty,
+            questions
+        )
+
+        if (ok) {
             successDialog.text = isEditing ? "Тест обновлён" : "Тест создан"
             successDialog.open()
         }

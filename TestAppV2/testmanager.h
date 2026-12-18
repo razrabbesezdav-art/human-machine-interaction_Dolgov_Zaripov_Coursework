@@ -24,38 +24,26 @@ public:
     QString testsDir() const { return m_testsDir; }
     QStringList testTitles() const;
 
-    // Создание нового теста (пустого)
     Q_INVOKABLE bool createTest(const QString &title, const QString &subject, const QString &topic);
 
-    // Сохранение полного теста со всеми вопросами
     Q_INVOKABLE bool saveFullTest(const QString &title,
                                   const QString &subject,
                                   const QString &topic,
                                   int timeLimit,
                                   int passingScore,
+                                  const QString &difficulty,
                                   const QJsonArray &questions);
 
-    // Получение полного JSON теста по названию
     Q_INVOKABLE QJsonObject getTest(const QString &title) const;
-
-    // Удаление теста
     Q_INVOKABLE bool deleteTest(const QString &title);
-
-    // Экспорт теста в файл
     Q_INVOKABLE bool exportTest(const QString &testTitle, const QString &filePath);
-
-    // Импорт теста из файла
     Q_INVOKABLE bool importTest(const QString &filePath);
 
-    // Получение отфильтрованного списка тестов
     Q_INVOKABLE QJsonArray getFilteredTests(const QString &subject,
                                             const QString &topic,
                                             const QString &difficulty) const;
 
-    // Получение уникальных предметов
     Q_INVOKABLE QStringList getUniqueSubjects() const;
-
-    // Получение уникальных тем
     Q_INVOKABLE QStringList getUniqueTopics() const;
 
 signals:
