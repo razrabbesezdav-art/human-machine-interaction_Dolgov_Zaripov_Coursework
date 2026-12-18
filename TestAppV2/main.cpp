@@ -5,6 +5,7 @@
 #include "usermanager.h"
 #include "testmanager.h"
 #include "sessionmanager.h"
+#include "statisticsmanager.h"   // ← ДОБАВИТЬ
 #include "models.h"
 
 int main(int argc, char *argv[])
@@ -17,12 +18,14 @@ int main(int argc, char *argv[])
     UserManager userManager;
     TestManager testManager;
     SessionManager sessionManager;
+    StatisticsManager statisticsManager;   // ← ДОБАВИТЬ
     TestListModel testListModel;
     SessionTableModel sessionTableModel;
 
     engine.rootContext()->setContextProperty("userManager", &userManager);
     engine.rootContext()->setContextProperty("testManager", &testManager);
     engine.rootContext()->setContextProperty("sessionManager", &sessionManager);
+    engine.rootContext()->setContextProperty("statisticsManager", &statisticsManager);   // ← ДОБАВИТЬ
     engine.rootContext()->setContextProperty("testListModel", &testListModel);
     engine.rootContext()->setContextProperty("sessionTableModel", &sessionTableModel);
 
@@ -48,5 +51,6 @@ int main(int argc, char *argv[])
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
                      &app, []() { QCoreApplication::exit(-1); }, Qt::QueuedConnection);
     engine.load(url);
+
     return app.exec();
 }

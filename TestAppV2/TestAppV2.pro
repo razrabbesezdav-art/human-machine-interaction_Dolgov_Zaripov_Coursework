@@ -1,9 +1,10 @@
-QT += quick quickcontrols2
+QT += quick quickcontrols2 charts
 
 CONFIG += c++17
 
 SOURCES += \
     main.cpp \
+    statisticsmanager.cpp \
     usermanager.cpp \
     testmanager.cpp \
     sessionmanager.cpp \
@@ -12,6 +13,7 @@ SOURCES += \
     models.cpp
 
 HEADERS += \
+    statisticsmanager.h \
     usermanager.h \
     testmanager.h \
     sessionmanager.h \

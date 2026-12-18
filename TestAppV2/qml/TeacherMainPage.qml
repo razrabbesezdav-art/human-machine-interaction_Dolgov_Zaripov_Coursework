@@ -154,7 +154,9 @@ Page {
             anchors.topMargin: 60
             source: Qt.resolvedUrl("MyTestsPage.qml")
             onLoaded: {
-                if (item && stack) item.stack = stack
+                if (item && stack && item.hasOwnProperty("stack")) {
+                    item.stack = stack
+                }
             }
         }
     }
