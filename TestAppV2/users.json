@@ -13,6 +13,15 @@
       "password": "student123",
       "role": "student",
       "fullName": "Сидоров А.А."
+    },
+
+    {
+      "id": "student_2",
+      "login": "student2",
+      "password": "student1232",
+      "role": "student",
+      "fullName": "Сидоров Б.Б."
     }
+
   ]
 }

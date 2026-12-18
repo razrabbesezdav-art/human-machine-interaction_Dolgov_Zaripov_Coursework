@@ -29,8 +29,6 @@ public:
     Q_INVOKABLE QStringList getUniqueTopics() const;
     Q_INVOKABLE QStringList getUniqueDifficulties() const;
     Q_INVOKABLE QJsonObject loadTest(const QString &fileName) const;
-
-    // Новый метод: принимает JSON-строку вместо QJsonObject
     Q_INVOKABLE bool saveTestJson(const QString &jsonString, const QString &fileName);
 
 signals:

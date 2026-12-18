@@ -4,9 +4,13 @@
         <file>qml/LoginPage.qml</file>
         <file>qml/TeacherMainPage.qml</file>
         <file>qml/StudentMainPage.qml</file>
+        <file>qml/AvailableTestsPage.qml</file>
         <file>qml/MyTestsPage.qml</file>
         <file>qml/CreateTestPage.qml</file>
         <file>qml/StatisticsPage.qml</file>
+        <file>qml/TestTakingPage.qml</file>
+        <file>qml/TestResultPage.qml</file>
+        <file>qml/StudentStatisticsPage.qml</file>
         <file>users.json</file>
     </qresource>
 </RCC>
